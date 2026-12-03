@@ -1,0 +1,31 @@
+[package]
+name = "skillcheck"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A fast linter for SKILL.md files (Agent Skills format)."
+authors = ["Vasileios Drosatos"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/astrocodelp/skillcheck"
+readme = "README.md"
+keywords = ["agent-skills", "linter", "markdown", "cli", "ai"]
+categories = ["command-line-utilities", "development-tools"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+owo-colors = "4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+walkdir = "2"
+yaml_serde = "0.10"
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
+tempfile = "3"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
