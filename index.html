@@ -1,0 +1,1581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust in a day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#10131a, #e9ecf1);
+  --ground: light-dark(#ffffff, #0f1217);
+  --tint: light-dark(#f3f5f8, #161b22);
+  --muted: light-dark(#4d5666, #a2abb8);
+  --rule: light-dark(#d5d9e0, #2b3340);
+  --carmine: light-dark(#c1121f, #ff6b74);
+  --prussian: light-dark(#0b4f8a, #79b6f2);
+  --str: light-dark(#44546b, #b4c3d9);
+  --serif: "Literata", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--serif);
+}
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+a { color: var(--prussian); text-underline-offset: 0.15em; }
+a:focus-visible, button:focus-visible, input:focus-visible, .code:focus-visible {
+  outline: 2px solid var(--prussian);
+  outline-offset: 2px;
+}
+code {
+  font: 400 0.88em var(--mono);
+  background: var(--tint);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.05em 0.3em;
+  overflow-wrap: anywhere;
+}
+
+/* top */
+.top { padding: 2.5rem 0 0; }
+h1 { font: 600 clamp(2.2rem, 7vw, 3.6rem)/1.05 var(--serif); margin: 0 0 0.5rem; letter-spacing: -0.01em; }
+.sub { margin: 0; font-size: 1.15rem; color: var(--muted); }
+.meter { display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0 1rem; }
+.bar { flex: 1; height: 0.6rem; border: 1px solid var(--ink); background: var(--ground); }
+.bar > span { display: block; height: 100%; width: 0; background: var(--prussian); }
+.meter p { margin: 0; font: 400 0.9rem var(--mono); white-space: nowrap; }
+.scroll {
+  display: flex; gap: 0.25rem; overflow-x: auto;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  padding: 0.25rem 0;
+}
+.scroll a {
+  flex: none; display: inline-flex; align-items: center;
+  min-height: 44px; padding: 0 0.75rem; white-space: nowrap;
+  text-decoration: none; font-size: 0.95rem;
+}
+.scroll a:hover { text-decoration: underline; }
+.scroll a.done { box-shadow: inset 0 -2px 0 var(--prussian); }
+
+/* lesson */
+.lesson { padding: 2.75rem 0 1.5rem; border-top: 1px solid var(--ink); margin-top: 2.5rem; scroll-margin-top: 1rem; }
+.lesson:first-child { margin-top: 1.5rem; }
+h2 { font: 600 clamp(1.45rem, 4vw, 1.9rem)/1.2 var(--serif); margin: 0; }
+h2 .num { color: var(--prussian); margin-right: 0.4rem; }
+.used { margin: 0.35rem 0 1rem; color: var(--muted); font-size: 0.92rem; }
+.explain { margin: 0 0 1.25rem; max-width: 46rem; font-size: 1.05rem; }
+
+/* plate */
+.plate {
+  margin: 1.25rem 0; padding: 0.75rem;
+  border: 1px solid var(--ink); outline: 1px solid var(--rule); outline-offset: 3px;
+  background: var(--tint);
+}
+.plate.minor { border-color: var(--rule); outline: none; }
+.plate-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.plate-head figcaption { font: italic 400 0.92rem var(--serif); color: var(--muted); overflow-wrap: anywhere; }
+.copy {
+  flex: none; min-height: 44px; min-width: 44px; padding: 0 0.8rem;
+  font: 400 0.82rem var(--mono); color: var(--prussian);
+  background: var(--ground); border: 1px solid var(--prussian); border-radius: 4px; cursor: pointer;
+}
+.plate-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 1.5rem; }
+.plate-body.has-notes { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); }
+.code {
+  min-width: 0; overflow-x: auto;
+  background: var(--ground); border: 1px solid var(--rule);
+  padding: 0.6rem 0.75rem;
+  font: 400 0.86rem/1.65 var(--mono);
+  tab-size: 4;
+}
+.lines { display: inline-block; min-width: 100%; }
+.ln { display: flex; align-items: baseline; }
+.t { white-space: pre; min-height: 1.65em; }
+.lead { flex: 1 1 auto; min-width: 1.25rem; margin: 0 0.35rem 0 0.6rem; border-top: 1px dotted var(--prussian); align-self: center; }
+.pins { display: inline-flex; gap: 0.2rem; flex: none; }
+.pin {
+  display: inline-grid; place-items: center; flex: none;
+  inline-size: 1.4rem; block-size: 1.4rem; border-radius: 50%;
+  border: 1px solid var(--prussian); color: var(--prussian); background: var(--ground);
+  font: 600 0.72rem/1 var(--mono);
+}
+.notes { list-style: none; margin: 0; padding: 0; font-size: 0.92rem; line-height: 1.45; align-self: start; }
+.notes li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0.55rem; margin: 0 0 0.8rem; }
+.notes li .pin { margin-top: 0.1rem; }
+
+/* syntax: restrained, three inks */
+.c { color: var(--muted); font-style: italic; }
+.s { color: var(--str); }
+.k { color: var(--prussian); font-weight: 600; }
+.l { color: var(--carmine); font-weight: 600; }
+.m { color: var(--prussian); }
+.a { color: var(--muted); }
+.t2 { font-weight: 600; }
+.f { font-weight: 600; }
+
+/* challenge */
+.challenge { margin: 1.5rem 0; padding: 1rem; border-left: 4px solid var(--prussian); background: var(--tint); }
+.challenge h3 { margin: 0 0 0.35rem; font: 600 1.05rem var(--serif); }
+.challenge .q { margin: 0 0 0.5rem; }
+.challenge .plate { background: var(--ground); }
+.challenge .code { background: var(--tint); }
+.opts { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.opt {
+  min-height: 44px; width: 100%; text-align: left; padding: 0.55rem 0.8rem;
+  font: 400 1rem/1.4 var(--serif); color: var(--ink);
+  background: var(--ground); border: 1px solid var(--ink); border-radius: 4px; cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.opt.mono { font: 400 0.85rem/1.5 var(--mono); white-space: pre-wrap; }
+.opt:hover { border-color: var(--prussian); }
+.opt.right { border-color: var(--prussian); color: var(--prussian); box-shadow: inset 0 0 0 1px var(--prussian); }
+.opt.wrong { border-color: var(--carmine); color: var(--carmine); box-shadow: inset 0 0 0 1px var(--carmine); }
+.reveal { margin-top: 0.8rem; padding: 0.55rem 0.8rem; border-left: 3px solid var(--prussian); background: var(--ground); animation: rise 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.reveal.bad { border-left-color: var(--carmine); }
+.reveal p { margin: 0.2rem 0; }
+.reveal strong { color: var(--prussian); }
+.reveal.bad strong { color: var(--carmine); }
+.reveal .errline { font: 400 0.82rem/1.4 var(--mono); color: var(--carmine); overflow-wrap: anywhere; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+
+/* foot */
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; margin-top: 1rem; font-size: 0.95rem; }
+.foot a, .foot .run { display: inline-flex; align-items: center; min-height: 44px; }
+.foot .run { color: var(--muted); overflow-wrap: anywhere; }
+.done-label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; margin-left: auto; }
+.done-label input { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--prussian); }
+.end { padding: 2rem 0 3rem; color: var(--muted); font-size: 0.92rem; border-top: 1px solid var(--ink); margin-top: 2.5rem; }
+
+@media (max-width: 760px) {
+  .plate-body.has-notes { grid-template-columns: minmax(0, 1fr); }
+  .code { font-size: 0.8rem; }
+  .meter p { font-size: 0.82rem; }
+  .done-label { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Rust in a day</h1>
+    <p class="sub">Fifteen short lessons for the skillcheck and walrus-pin repos.</p>
+    <div class="meter">
+      <div class="bar" id="bar" role="progressbar" aria-label="Lessons done" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span id="barfill"></span></div>
+      <p id="meter-text">0 of 15 done</p>
+    </div>
+    <nav class="scroll" id="nav" aria-label="Lessons"></nav>
+  </header>
+  <main id="lessons"><noscript><p>This page needs JavaScript to show the lessons.</p></noscript></main>
+  <p class="end">Every snippet on this page lives in <code>snippets/</code> and is checked with <code>snippets/check.sh</code>.</p>
+</div>
+
+<script>
+{
+const DATA = [
+ {
+  "id": "cargo",
+  "n": 1,
+  "short": "Cargo",
+  "title": "Cargo in 60 seconds",
+  "used": "skillcheck step 0; walrus-pin step 0",
+  "explain": "Cargo is package manager, build tool, test runner and formatter in one command. `Cargo.toml` is your `package.json`: name, edition and version ranges. `Cargo.lock` is the lockfile with exact versions; commit it for a binary. Build output goes to `target/`, which you never commit.",
+  "ts": {
+   "caption": "package.json",
+   "lang": "json",
+   "code": "{\n  \"dependencies\": {\n    \"zod\": \"^3.23.0\"\n  }\n}\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 1a: Cargo.toml (illustration)",
+    "lang": "toml",
+    "code": "[package]\nname = \"cargo-tour\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nserde = \"1\"                  # any 1.x release\nclap = { version = \"4\", features = [\"derive\"] }\n",
+    "callouts": [
+     {
+      "line": 4,
+      "tok": "edition = \"2024\"",
+      "text": "The language edition, not the compiler version. New projects use 2024."
+     },
+     {
+      "line": 7,
+      "tok": "serde = \"1\"",
+      "text": "Means `^1`: Cargo may pick any 1.x release. `Cargo.lock` records which one it picked."
+     },
+     {
+      "line": 8,
+      "tok": "features",
+      "text": "Opt-in parts of a crate. `derive` turns on the derive macros."
+     }
+    ]
+   },
+   {
+    "caption": "Plate 1b: The commands you will type",
+    "lang": "sh",
+    "code": "cargo new tool        # create a project\ncargo add serde       # add a dependency to Cargo.toml\ncargo build           # compile into target/debug\ncargo run -- --help   # build, then run with arguments\ncargo test            # run the tests\ncargo fmt             # format the code\ncargo clippy --all-targets -- -D warnings   # lint, warnings are errors\n",
+    "callouts": []
+   },
+   {
+    "caption": "Plate 1c: src/main.rs",
+    "lang": "rust",
+    "code": "fn main() {\n    // Cargo passes these in from Cargo.toml at compile time.\n    println!(\"{} {}\", env!(\"CARGO_PKG_NAME\"), env!(\"CARGO_PKG_VERSION\"));\n}\n",
+    "callouts": [
+     {
+      "line": 3,
+      "tok": "env!(\"CARGO_PKG_NAME\")",
+      "text": "Read from `Cargo.toml` while the program compiles. `env!` is a macro, hence the `!`."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Which file pins the exact version of every dependency?",
+   "mono": true,
+   "options": [
+    {
+     "t": "Cargo.toml",
+     "why": "It holds ranges such as `\"1\"`, which allow any 1.x release."
+    },
+    {
+     "t": "Cargo.lock",
+     "ok": true
+    },
+    {
+     "t": "rust-toolchain.toml",
+     "why": "That pins the compiler version, not your crates."
+    },
+    {
+     "t": "target/",
+     "why": "That is build output. It is recreated and never committed."
+    }
+   ],
+   "explain": "`Cargo.lock` records the exact resolved version of every crate. `Cargo.toml` only states ranges. Commit the lockfile for a binary so every machine builds the same thing."
+  },
+  "link": {
+   "text": "The Cargo chapter of the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch01-03-hello-cargo.html"
+  },
+  "run": "cd snippets/01-cargo && cargo run",
+  "pg": false
+ },
+ {
+  "id": "ownership",
+  "n": 2,
+  "short": "Ownership",
+  "title": "Ownership and moves",
+  "used": "skillcheck step 2; walrus-pin steps 1, 5",
+  "explain": "Every value has one owner. Passing a `String` by value moves it, and the old name is dead: the compiler stops you from using it, so there is no double free and no garbage collector. TypeScript copies strings freely, so this feels strange at first. Use `.clone()` when you really need a second copy.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "function consume(s: string): number {\n  return s.length;\n}\n\nconst name = \"walrus\";\nconst n = consume(name);\nconsole.log(n, name); // fine: nothing was \"moved\"\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 2: src/main.rs",
+    "lang": "rust",
+    "code": "fn consume(s: String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let name = String::from(\"walrus\");\n    let backup = name.clone(); // an explicit, visible copy\n    let n = consume(name); // `name` moves into `consume`\n    println!(\"{n} {backup}\");\n}\n",
+    "callouts": [
+     {
+      "line": 1,
+      "tok": "s: String",
+      "text": "The parameter owns the `String`. The caller gives it up."
+     },
+     {
+      "line": 7,
+      "tok": "name.clone()",
+      "text": "A real copy of the heap data. Visible in the code, so you notice the cost."
+     },
+     {
+      "line": 8,
+      "tok": "consume(name)",
+      "text": "`name` moves into the function. After this line it cannot be used."
+     },
+     {
+      "line": 9,
+      "tok": "{backup}",
+      "text": "`backup` is still valid: it owns its own copy."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Does this compile?",
+   "code": {
+    "caption": "Challenge code (fail/src/main.rs)",
+    "lang": "rust",
+    "code": "fn consume(s: String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let name = String::from(\"walrus\");\n    let n = consume(name);\n    println!(\"{n} {name}\");\n}\n"
+   },
+   "options": [
+    {
+     "t": "Yes, it prints 6 walrus",
+     "why": "A `String` has one owner. Passing it by value moved it, so `name` is gone."
+    },
+    {
+     "t": "No: E0382, borrow of moved value",
+     "ok": true
+    },
+    {
+     "t": "No: E0499, two mutable borrows",
+     "why": "There are no borrows here, only a move."
+    },
+    {
+     "t": "No: E0106, missing lifetime",
+     "why": "Nothing returns a reference, so no lifetime is needed."
+    }
+   ],
+   "error": "error[E0382]: borrow of moved value: `name`",
+   "explain": "`consume(name)` takes ownership, so `name` is moved and the next line cannot read it. Fix it by passing `&name` and taking `&str`, by cloning first, or by returning the `String` back."
+  },
+  "link": {
+   "text": "Ownership in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch04-01-what-is-ownership.html"
+  },
+  "run": "cd snippets/02-ownership && cargo run",
+  "pg": true,
+  "pgCode": "fn consume(s: String) -> usize {\n    s.len()\n}\n\nfn main() {\n    let name = String::from(\"walrus\");\n    let backup = name.clone(); // an explicit, visible copy\n    let n = consume(name); // `name` moves into `consume`\n    println!(\"{n} {backup}\");\n}\n"
+ },
+ {
+  "id": "borrowing",
+  "n": 3,
+  "short": "Borrowing",
+  "title": "Borrowing: &T and &mut T",
+  "used": "skillcheck steps 1, 3; walrus-pin step 1",
+  "explain": "A reference lets you use a value without owning it. You may have many `&T` readers or exactly one `&mut T` writer, never both at once. That rule removes data races and invalidated iterators at compile time. A borrow ends at its last use, not at the end of the block.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "const scores = [1, 2, 3];\nconst a = scores;\nconst b = scores;\na.push(4);\nb.push(5); // two writers on one array: allowed\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 3: src/main.rs",
+    "lang": "rust",
+    "code": "fn main() {\n    let mut scores = vec![1, 2, 3];\n\n    let first = &scores[0];\n    println!(\"first = {first}\");\n    scores.push(4); // fine: `first` is not used after this point\n\n    let a = &mut scores;\n    a.push(5);\n    let b = &mut scores; // fine: `a` is finished\n    b.push(6);\n    println!(\"{scores:?}\");\n}\n",
+    "callouts": [
+     {
+      "line": 4,
+      "tok": "&scores[0]",
+      "text": "A shared borrow: read only, and others may read at the same time."
+     },
+     {
+      "line": 5,
+      "tok": "{first}",
+      "text": "Last use of `first`. The borrow ends here, not at the closing brace."
+     },
+     {
+      "line": 6,
+      "tok": "scores.push(4)",
+      "text": "Needs `&mut`. Allowed because no shared borrow is still alive."
+     },
+     {
+      "line": 10,
+      "tok": "&mut scores",
+      "text": "A second mutable borrow is fine: the first one, `a`, is finished."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Does this compile?",
+   "code": {
+    "caption": "Challenge code (fail/src/main.rs)",
+    "lang": "rust",
+    "code": "fn main() {\n    let mut scores = vec![1, 2, 3];\n\n    let a = &mut scores;\n    let b = &mut scores;\n    a.push(4);\n    b.push(5);\n    println!(\"{scores:?}\");\n}\n"
+   },
+   "options": [
+    {
+     "t": "Yes, it prints [1, 2, 3, 4, 5]",
+     "why": "`a` is still used after `b` exists, so both mutable borrows are alive together."
+    },
+    {
+     "t": "No: E0499, two mutable borrows",
+     "ok": true
+    },
+    {
+     "t": "No: E0382, borrow of moved value",
+     "why": "Nothing is moved. `&mut scores` borrows."
+    },
+    {
+     "t": "No: E0502, mutable and shared borrow",
+     "why": "E0502 mixes `&` and `&mut`. Both borrows here are `&mut`."
+    }
+   ],
+   "error": "error[E0499]: cannot borrow `scores` as mutable more than once at a time",
+   "explain": "Only one `&mut` may be alive at a time, so nobody can read or change the data under your feet. `a` is used again after `b` is created, which keeps both borrows alive."
+  },
+  "link": {
+   "text": "References and borrowing in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch04-02-references-and-borrowing.html"
+  },
+  "run": "cd snippets/03-borrowing && cargo run",
+  "pg": true,
+  "pgCode": "fn main() {\n    let mut scores = vec![1, 2, 3];\n\n    let first = &scores[0];\n    println!(\"first = {first}\");\n    scores.push(4); // fine: `first` is not used after this point\n\n    let a = &mut scores;\n    a.push(5);\n    let b = &mut scores; // fine: `a` is finished\n    b.push(6);\n    println!(\"{scores:?}\");\n}\n"
+ },
+ {
+  "id": "strings",
+  "n": 4,
+  "short": "String and &str",
+  "title": "String vs &str, and slices",
+  "used": "skillcheck steps 1, 5; walrus-pin step 1",
+  "explain": "`String` owns heap text; `&str` is a borrowed view of text that lives elsewhere. A literal is a `&str`, and `&owned[..5]` is one too, with no copy. Take `&str` in parameters: a `&String` converts to it automatically (deref coercion), so callers can pass either. Slice ranges are bytes, so cut on character boundaries.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "function shout(s: string) {\n  return s.toUpperCase();\n}\n\nconst owned = \"hello world\";\nshout(owned);\nshout(\"literal\");\nshout(owned.slice(0, 5)); // slice copies\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 4: src/main.rs",
+    "lang": "rust",
+    "code": "fn shout(s: &str) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let owned = String::from(\"hello world\");\n    println!(\"{}\", shout(&owned)); // &String becomes &str\n    println!(\"{}\", shout(\"literal\")); // a literal is already &str\n    println!(\"{}\", shout(&owned[..5])); // a slice of the first 5 bytes\n}\n",
+    "callouts": [
+     {
+      "line": 1,
+      "tok": "s: &str",
+      "text": "A borrowed view. Accepts literals, slices and `&String`."
+     },
+     {
+      "line": 7,
+      "tok": "&owned",
+      "text": "`&String` becomes `&str` automatically (deref coercion)."
+     },
+     {
+      "line": 9,
+      "tok": "&owned[..5]",
+      "text": "A slice is a pointer plus a length into `owned`. Nothing is copied."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "What does the program above print?",
+   "mono": true,
+   "options": [
+    {
+     "t": "HELLO WORLD\nLITERAL\nHELLO",
+     "ok": true
+    },
+    {
+     "t": "Compile error: expected `&str`, found `&String`",
+     "why": "Deref coercion turns `&String` into `&str` at function calls."
+    },
+    {
+     "t": "HELLO WORLD\nLITERAL\nHELLO WORLD",
+     "why": "`&owned[..5]` is the first five bytes only: `hello`."
+    },
+    {
+     "t": "hello world\nliteral\nhello",
+     "why": "`to_uppercase` returns a new `String` in capitals."
+    }
+   ],
+   "explain": "`&String` coerces to `&str` where a function expects `&str`, so one signature takes owned strings, literals and slices. `&owned[..5]` borrows five bytes without copying."
+  },
+  "link": {
+   "text": "Slices in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch04-03-slices.html"
+  },
+  "run": "cd snippets/04-str-slices && cargo run",
+  "pg": true,
+  "pgCode": "fn shout(s: &str) -> String {\n    s.to_uppercase()\n}\n\nfn main() {\n    let owned = String::from(\"hello world\");\n    println!(\"{}\", shout(&owned)); // &String becomes &str\n    println!(\"{}\", shout(\"literal\")); // a literal is already &str\n    println!(\"{}\", shout(&owned[..5])); // a slice of the first 5 bytes\n}\n"
+ },
+ {
+  "id": "lifetimes",
+  "n": 5,
+  "short": "Lifetimes",
+  "title": "Lifetimes in a return type",
+  "used": "skillcheck step 1; walrus-pin step 2",
+  "explain": "A lifetime names how long a borrow stays valid. It costs nothing at runtime: it is the compiler checking that a returned reference points at data that still exists. When a result borrows from a particular input, write the same `'a` on both. TypeScript's garbage collector keeps strings alive for you, so you never write this there.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "function splitPair(src: string, sep: string): [string, string] | undefined {\n  const i = src.indexOf(sep);\n  if (i < 0) return undefined;\n  return [src.slice(0, i), src.slice(i + sep.length)];\n}\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 5: src/main.rs",
+    "lang": "rust",
+    "code": "fn split_pair<'a>(src: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {\n    let i = src.find(sep)?;\n    Some((&src[..i], &src[i + sep.len()..]))\n}\n\nfn main() {\n    let line = String::from(\"mode=fast\");\n    if let Some((key, value)) = split_pair(&line, \"=\") {\n        println!(\"{key} -> {value}\");\n    }\n}\n",
+    "callouts": [
+     {
+      "line": 1,
+      "tok": "<'a>",
+      "text": "Declares a lifetime parameter named `a`."
+     },
+     {
+      "line": 1,
+      "tok": "src: &'a str",
+      "text": "`src` is a borrow that lasts for `'a`."
+     },
+     {
+      "line": 1,
+      "tok": "Option<(&'a str, &'a str)>",
+      "text": "Both halves of the result borrow from `src`, and not from `sep`."
+     },
+     {
+      "line": 3,
+      "tok": "&src[..i]",
+      "text": "Slicing copies nothing. These point into `src`."
+     },
+     {
+      "line": 8,
+      "tok": "split_pair(&line",
+      "text": "`key` and `value` are valid only while `line` is alive."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "This version does not compile. Why does the compiler need `'a`?",
+   "code": {
+    "caption": "Challenge code (fail/src/main.rs)",
+    "lang": "rust",
+    "code": "fn split_pair(src: &str, sep: &str) -> Option<(&str, &str)> {\n    let i = src.find(sep)?;\n    Some((&src[..i], &src[i + sep.len()..]))\n}\n\nfn main() {\n    let line = String::from(\"mode=fast\");\n    if let Some((key, value)) = split_pair(&line, \"=\") {\n        println!(\"{key} -> {value}\");\n    }\n}\n"
+   },
+   "options": [
+    {
+     "t": "Two input references: it cannot tell which one the result borrows from",
+     "ok": true
+    },
+    {
+     "t": "`Option` cannot hold references",
+     "why": "It can: `Option<&str>` is everywhere in std."
+    },
+    {
+     "t": "A tuple cannot contain `&str`",
+     "why": "Tuples hold any types, borrowed or owned."
+    },
+    {
+     "t": "`find` needs a `mut` receiver",
+     "why": "`find` takes `&self`. The problem is the signature."
+    }
+   ],
+   "error": "error[E0106]: missing lifetime specifiers",
+   "explain": "With exactly one input reference the compiler fills in the lifetime for you (elision). With two it refuses to guess. `'a` says the result borrows from `src`, so `sep` may be dropped while the result is still in use."
+  },
+  "link": {
+   "text": "Validating references with lifetimes",
+   "url": "https://doc.rust-lang.org/stable/book/ch10-03-lifetime-syntax.html"
+  },
+  "run": "cd snippets/05-lifetimes && cargo run",
+  "pg": true,
+  "pgCode": "fn split_pair<'a>(src: &'a str, sep: &str) -> Option<(&'a str, &'a str)> {\n    let i = src.find(sep)?;\n    Some((&src[..i], &src[i + sep.len()..]))\n}\n\nfn main() {\n    let line = String::from(\"mode=fast\");\n    if let Some((key, value)) = split_pair(&line, \"=\") {\n        println!(\"{key} -> {value}\");\n    }\n}\n"
+ },
+ {
+  "id": "option-result",
+  "n": 6,
+  "short": "Option and Result",
+  "title": "Option, Result and ?",
+  "used": "skillcheck step 2; walrus-pin step 3",
+  "explain": "Rust has no `null` and no exceptions. `Option<T>` means a value may be missing; `Result<T, E>` means an operation may fail, and the type says so. `?` returns early on `None` or `Err`, converting the error type on the way. `ok_or` turns an `Option` into a `Result` by supplying the error.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "function parsePort(s: string): number {\n  const word = s.trim().split(/\\s+/)[0];\n  if (!word) throw new Error(\"no input\");\n  const port = Number(word);\n  if (!Number.isInteger(port) || port > 65535) throw new Error(\"bad port\");\n  return port; // the signature hides that this can throw\n}\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 6: src/main.rs",
+    "lang": "rust",
+    "code": "fn first_word(s: &str) -> Option<&str> {\n    s.split_whitespace().next()\n}\n\nfn parse_port(s: &str) -> Result<u16, String> {\n    let word = first_word(s).ok_or(\"no input\")?;\n    let port = word.parse::<u16>().map_err(|e| e.to_string())?;\n    Ok(port)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_port(\"8080 extra\"));\n    println!(\"{:?}\", parse_port(\"  \"));\n    println!(\"{:?}\", parse_port(\"99999\"));\n}\n",
+    "callouts": [
+     {
+      "line": 1,
+      "tok": "Option<&str>",
+      "text": "May be missing: `None` for blank input. No `null`."
+     },
+     {
+      "line": 6,
+      "tok": "ok_or(\"no input\")?",
+      "text": "`ok_or` makes the `Option` a `Result`. `?` returns the `Err` early, converted to `String`."
+     },
+     {
+      "line": 7,
+      "tok": "map_err",
+      "text": "Changes the error type so it fits the function's `Result`."
+     },
+     {
+      "line": 8,
+      "tok": "Ok(port)",
+      "text": "The success value, wrapped. The last expression, so no `return`."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "This function returns `Result<u16, String>`. Which replacement for `.unwrap()` is idiomatic?",
+   "inline": "let port = word.parse::<u16>().unwrap();",
+   "mono": true,
+   "options": [
+    {
+     "t": ".expect(\"bad port\")",
+     "why": "It still panics. Bad user input is not a bug in your program."
+    },
+    {
+     "t": ".map_err(|e| e.to_string())?",
+     "ok": true
+    },
+    {
+     "t": ".unwrap_or(0)",
+     "why": "It hides the failure behind a made-up port 0."
+    },
+    {
+     "t": ".ok().unwrap()",
+     "why": "It throws the error away and still panics."
+    }
+   ],
+   "explain": "`?` returns early with the error, converted to the function's error type, and `map_err` adapts the parse error into a `String`. Keep panics for bugs, and let callers decide what to do with failures."
+  },
+  "link": {
+   "text": "Recoverable errors with Result",
+   "url": "https://doc.rust-lang.org/stable/book/ch09-02-recoverable-errors-with-result.html"
+  },
+  "run": "cd snippets/06-option-result && cargo run",
+  "pg": true,
+  "pgCode": "fn first_word(s: &str) -> Option<&str> {\n    s.split_whitespace().next()\n}\n\nfn parse_port(s: &str) -> Result<u16, String> {\n    let word = first_word(s).ok_or(\"no input\")?;\n    let port = word.parse::<u16>().map_err(|e| e.to_string())?;\n    Ok(port)\n}\n\nfn main() {\n    println!(\"{:?}\", parse_port(\"8080 extra\"));\n    println!(\"{:?}\", parse_port(\"  \"));\n    println!(\"{:?}\", parse_port(\"99999\"));\n}\n"
+ },
+ {
+  "id": "thiserror",
+  "n": 7,
+  "short": "thiserror",
+  "title": "Custom errors with thiserror",
+  "used": "skillcheck step 2; walrus-pin step 3",
+  "explain": "Library code returns its own error enum. The `thiserror` crate writes the boring parts: `#[error(\"...\")]` generates `Display`, and `#[from]` generates the `From` impl that lets `?` convert a foreign error. Think of it as a typed `class ConfigError extends Error`, with one variant per failure.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "class ConfigError extends Error {\n  constructor(\n    readonly kind: \"io\" | \"port\" | \"missing\",\n    message: string,\n    options?: { cause?: unknown },\n  ) {\n    super(message, options);\n  }\n}\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 7: src/main.rs (needs the thiserror crate)",
+    "lang": "rust",
+    "code": "use thiserror::Error;\n\n#[derive(Debug, Error)]\nenum ConfigError {\n    #[error(\"cannot read {path}\")]\n    Io {\n        path: String,\n        source: std::io::Error,\n    },\n    #[error(\"bad port: {0}\")]\n    BadPort(#[from] std::num::ParseIntError),\n    #[error(\"missing key {0}\")]\n    Missing(&'static str),\n}\n\nfn parse_port(text: &str) -> Result<u16, ConfigError> {\n    if text.is_empty() {\n        return Err(ConfigError::Missing(\"port\"));\n    }\n    Ok(text.trim().parse()?) // ParseIntError -> ConfigError via #[from]\n}\n\nfn read_port(path: &str) -> Result<u16, ConfigError> {\n    let text = std::fs::read_to_string(path).map_err(|source| ConfigError::Io {\n        path: path.to_string(),\n        source,\n    })?;\n    parse_port(&text)\n}\n\nfn main() {\n    let tries = [\n        read_port(\"/no/such/file\"),\n        parse_port(\"80x\"),\n        parse_port(\"\"),\n        parse_port(\"8080\"),\n    ];\n    for t in tries {\n        match t {\n            Ok(port) => println!(\"port {port}\"),\n            Err(e) => println!(\"error: {e}\"),\n        }\n    }\n}\n",
+    "callouts": [
+     {
+      "line": 5,
+      "tok": "#[error(\"cannot read {path}\")]",
+      "text": "Generates `Display`. `{path}` prints the field."
+     },
+     {
+      "line": 8,
+      "tok": "source: std::io::Error",
+      "text": "A field named `source` is reported as the error's cause."
+     },
+     {
+      "line": 11,
+      "tok": "#[from]",
+      "text": "Writes `impl From<ParseIntError> for ConfigError`."
+     },
+     {
+      "line": 20,
+      "tok": "parse()?",
+      "text": "`?` converts the error using that `From` impl."
+     },
+     {
+      "line": 24,
+      "tok": "map_err",
+      "text": "Plain `?` cannot add the path, so build the variant by hand."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "You want `?` on a `ParseIntError` to produce a `ConfigError` automatically. What do you add?",
+   "mono": true,
+   "options": [
+    {
+     "t": "#[from] on the variant's field",
+     "ok": true
+    },
+    {
+     "t": "#[derive(From)] on the enum",
+     "why": "There is no such derive. thiserror offers `#[from]` on a field."
+    },
+    {
+     "t": "#[error(\"...\")] on the variant",
+     "why": "That only sets the `Display` message. The conversion needs a `From` impl."
+    },
+    {
+     "t": "impl Drop for ConfigError",
+     "why": "`Drop` runs cleanup code. It has nothing to do with conversion."
+    }
+   ],
+   "explain": "`?` calls `From::from` on the error. `#[from]` makes thiserror write `impl From<ParseIntError> for ConfigError` and marks the field as the error's source."
+  },
+  "link": {
+   "text": "thiserror on docs.rs",
+   "url": "https://docs.rs/thiserror/latest/thiserror/"
+  },
+  "run": "cd snippets/07-thiserror && cargo run",
+  "pg": false
+ },
+ {
+  "id": "structs",
+  "n": 8,
+  "short": "Structs",
+  "title": "Structs, impl blocks and methods",
+  "used": "skillcheck step 2; walrus-pin step 1",
+  "explain": "A `struct` holds data and an `impl` block holds its methods. The first parameter says how a method uses the value: `&self` reads, `&mut self` changes, `self` consumes it. Functions without `self`, like `new`, are called as `Type::new()`. There is no `this` and no inheritance.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "class Counter {\n  constructor(public name: string, public hits = 0) {}\n  hit() { this.hits++; }\n  label() { return `${this.name}: ${this.hits}`; }\n}\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 8: src/main.rs",
+    "lang": "rust",
+    "code": "struct Counter {\n    name: String,\n    hits: u32,\n}\n\nimpl Counter {\n    fn new(name: &str) -> Self {\n        Self { name: name.to_string(), hits: 0 }\n    }\n\n    fn hit(&mut self) {\n        self.hits += 1;\n    }\n\n    fn label(&self) -> String {\n        format!(\"{}: {}\", self.name, self.hits)\n    }\n\n    fn finish(self) -> u32 {\n        self.hits\n    }\n}\n\nfn main() {\n    let mut c = Counter::new(\"page\");\n    c.hit();\n    c.hit();\n    println!(\"{}\", c.label());\n    let total = c.finish(); // `c` is consumed here\n    println!(\"total {total}\");\n}\n",
+    "callouts": [
+     {
+      "line": 6,
+      "tok": "impl Counter",
+      "text": "Methods live here, apart from the data definition."
+     },
+     {
+      "line": 7,
+      "tok": "fn new(",
+      "text": "No `self`: an associated function, called as `Counter::new(...)`."
+     },
+     {
+      "line": 11,
+      "tok": "&mut self",
+      "text": "Borrows mutably: may change fields, and the caller keeps the value."
+     },
+     {
+      "line": 15,
+      "tok": "&self",
+      "text": "Borrows read-only."
+     },
+     {
+      "line": 19,
+      "tok": "fn finish(self)",
+      "text": "Takes ownership. The caller cannot use the value afterwards."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Does this compile?",
+   "code": {
+    "caption": "Challenge code (fail/src/main.rs)",
+    "lang": "rust",
+    "code": "struct Counter {\n    name: String,\n    hits: u32,\n}\n\nimpl Counter {\n    fn new(name: &str) -> Self {\n        Self { name: name.to_string(), hits: 0 }\n    }\n\n    fn label(&self) -> String {\n        format!(\"{}: {}\", self.name, self.hits)\n    }\n\n    fn finish(self) -> u32 {\n        self.hits\n    }\n}\n\nfn main() {\n    let c = Counter::new(\"page\");\n    let total = c.finish();\n    println!(\"{} {total}\", c.label());\n}\n"
+   },
+   "options": [
+    {
+     "t": "Yes, it prints page: 0 0",
+     "why": "`finish(self)` consumes the counter, so `c.label()` runs on a moved value."
+    },
+    {
+     "t": "No: E0382, borrow of moved value",
+     "ok": true
+    },
+    {
+     "t": "No: E0596, cannot borrow as mutable",
+     "why": "Nothing here needs `mut`: neither method takes `&mut self`."
+    },
+    {
+     "t": "No: E0507, cannot move out of a reference",
+     "why": "`c` is an owned value, not a reference, so moving it is allowed once."
+    }
+   ],
+   "error": "error[E0382]: borrow of moved value: `c`",
+   "explain": "`fn finish(self)` takes the value itself, so the caller gives it up. Use `self` for methods that finish or convert a value, like `into_*` methods, and `&self` for everything that only looks."
+  },
+  "link": {
+   "text": "Method syntax in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch05-03-method-syntax.html"
+  },
+  "run": "cd snippets/08-structs && cargo run",
+  "pg": true,
+  "pgCode": "struct Counter {\n    name: String,\n    hits: u32,\n}\n\nimpl Counter {\n    fn new(name: &str) -> Self {\n        Self { name: name.to_string(), hits: 0 }\n    }\n\n    fn hit(&mut self) {\n        self.hits += 1;\n    }\n\n    fn label(&self) -> String {\n        format!(\"{}: {}\", self.name, self.hits)\n    }\n\n    fn finish(self) -> u32 {\n        self.hits\n    }\n}\n\nfn main() {\n    let mut c = Counter::new(\"page\");\n    c.hit();\n    c.hit();\n    println!(\"{}\", c.label());\n    let total = c.finish(); // `c` is consumed here\n    println!(\"total {total}\");\n}\n"
+ },
+ {
+  "id": "enums",
+  "n": 9,
+  "short": "Enums",
+  "title": "Enums with data, and match",
+  "used": "skillcheck step 2; walrus-pin step 2",
+  "explain": "Rust enums carry data per variant, like a TypeScript discriminated union with a built-in tag. `match` must cover every variant, so adding one makes the compiler list every place you forgot. Patterns bind the fields: `Event::Click { x, y }` gives you `x` and `y`.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "type Event =\n  | { kind: \"click\"; x: number; y: number }\n  | { kind: \"key\"; key: string }\n  | { kind: \"resize\"; w: number; h: number };\n\nfunction describe(e: Event): string {\n  switch (e.kind) {\n    case \"click\": return `click at ${e.x},${e.y}`;\n    case \"key\": return `key ${e.key}`;\n    case \"resize\": return `resize ${e.w}x${e.h}`;\n  }\n}\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 9: src/main.rs",
+    "lang": "rust",
+    "code": "enum Event {\n    Click { x: i32, y: i32 },\n    Key(char),\n    Resize(u32, u32),\n}\n\nfn describe(e: &Event) -> String {\n    match e {\n        Event::Click { x, y } => format!(\"click at {x},{y}\"),\n        Event::Key(c) => format!(\"key {c}\"),\n        Event::Resize(w, h) => format!(\"resize {w}x{h}\"),\n    }\n}\n\nfn main() {\n    let events = [Event::Click { x: 3, y: 4 }, Event::Key('q'), Event::Resize(80, 24)];\n    for e in &events {\n        println!(\"{}\", describe(e));\n    }\n}\n",
+    "callouts": [
+     {
+      "line": 2,
+      "tok": "Click { x: i32, y: i32 }",
+      "text": "Named fields, like an object."
+     },
+     {
+      "line": 3,
+      "tok": "Key(char)",
+      "text": "A tuple variant. One enum, three different shapes."
+     },
+     {
+      "line": 8,
+      "tok": "match e",
+      "text": "Must cover every variant, or it does not compile."
+     },
+     {
+      "line": 9,
+      "tok": "Event::Click { x, y }",
+      "text": "The pattern binds the fields to `x` and `y`."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Someone adds a `Scroll(i32)` variant to `Event`. Does this compile?",
+   "code": {
+    "caption": "Challenge code (fail/src/main.rs)",
+    "lang": "rust",
+    "code": "enum Event {\n    Click { x: i32, y: i32 },\n    Key(char),\n    Resize(u32, u32),\n    Scroll(i32),\n}\n\nfn describe(e: &Event) -> String {\n    match e {\n        Event::Click { x, y } => format!(\"click at {x},{y}\"),\n        Event::Key(c) => format!(\"key {c}\"),\n        Event::Resize(w, h) => format!(\"resize {w}x{h}\"),\n    }\n}\n\nfn main() {\n    let events = [Event::Click { x: 3, y: 4 }, Event::Key('q'), Event::Resize(80, 24), Event::Scroll(-1)];\n    for e in &events {\n        println!(\"{}\", describe(e));\n    }\n}\n"
+   },
+   "options": [
+    {
+     "t": "Yes, with a warning",
+     "why": "A missing arm is a hard error, not a warning."
+    },
+    {
+     "t": "No: E0004, non-exhaustive patterns",
+     "ok": true
+    },
+    {
+     "t": "No: E0023, wrong number of fields",
+     "why": "The existing patterns still match their variants correctly."
+    },
+    {
+     "t": "No: E0308, mismatched types",
+     "why": "All arms return `String`. The problem is a missing arm."
+    }
+   ],
+   "error": "error[E0004]: non-exhaustive patterns: `&Event::Scroll(_)` not covered",
+   "explain": "`match` must handle every variant. The compiler now points at each `match` that needs a `Scroll` arm. Avoid a catch-all `_` arm if you want those errors."
+  },
+  "link": {
+   "text": "Defining an enum in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch06-01-defining-an-enum.html"
+  },
+  "run": "cd snippets/09-enums && cargo run",
+  "pg": true,
+  "pgCode": "enum Event {\n    Click { x: i32, y: i32 },\n    Key(char),\n    Resize(u32, u32),\n}\n\nfn describe(e: &Event) -> String {\n    match e {\n        Event::Click { x, y } => format!(\"click at {x},{y}\"),\n        Event::Key(c) => format!(\"key {c}\"),\n        Event::Resize(w, h) => format!(\"resize {w}x{h}\"),\n    }\n}\n\nfn main() {\n    let events = [Event::Click { x: 3, y: 4 }, Event::Key('q'), Event::Resize(80, 24)];\n    for e in &events {\n        println!(\"{}\", describe(e));\n    }\n}\n"
+ },
+ {
+  "id": "traits",
+  "n": 10,
+  "short": "Traits",
+  "title": "Traits and Box<dyn Trait>",
+  "used": "skillcheck steps 3, 6",
+  "explain": "A trait is a set of methods a type promises to have, like a TypeScript interface. Different types have different sizes, so a list of mixed shapes needs pointers: `Box<dyn Shape>` is a fixed-size pointer to any `Shape`, with method calls looked up at runtime. Default methods work like inherited ones, minus the inherited data.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "interface Shape {\n  area(): number;\n}\n\n// objects are always references, so a mixed array just works\nconst shapes: Shape[] = [new Square(2), new Circle(1)];\nfor (const s of shapes) console.log(s.area());\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 10: src/main.rs",
+    "lang": "rust",
+    "code": "use std::f64::consts::PI;\n\ntrait Shape {\n    fn area(&self) -> f64;\n    fn name(&self) -> String {\n        String::from(\"shape\") // default method\n    }\n}\n\nstruct Square(f64);\nstruct Circle(f64);\n\nimpl Shape for Square {\n    fn area(&self) -> f64 {\n        self.0 * self.0\n    }\n    fn name(&self) -> String {\n        String::from(\"square\")\n    }\n}\n\nimpl Shape for Circle {\n    fn area(&self) -> f64 {\n        PI * self.0 * self.0\n    }\n}\n\nfn main() {\n    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Square(2.0)), Box::new(Circle(1.0))];\n    for s in &shapes {\n        println!(\"{} {:.2}\", s.name(), s.area());\n    }\n}\n",
+    "callouts": [
+     {
+      "line": 3,
+      "tok": "trait Shape",
+      "text": "A promise: any type with `area` can be a `Shape`."
+     },
+     {
+      "line": 5,
+      "tok": "fn name(&self)",
+      "text": "A default method. Implementors may override it."
+     },
+     {
+      "line": 13,
+      "tok": "impl Shape for Square",
+      "text": "`Square` keeps its own data. The trait adds behaviour."
+     },
+     {
+      "line": 29,
+      "tok": "Vec<Box<dyn Shape>>",
+      "text": "Each element is a same-sized pointer to some `Shape`."
+     },
+     {
+      "line": 31,
+      "tok": "s.area()",
+      "text": "Which `area` runs is looked up at runtime (dynamic dispatch)."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Why does this not compile?",
+   "code": {
+    "caption": "Challenge code (fail/src/main.rs)",
+    "lang": "rust",
+    "code": "trait Shape {\n    fn area(&self) -> f64;\n}\n\nfn total(shapes: Vec<dyn Shape>) -> f64 {\n    shapes.iter().map(|s| s.area()).sum()\n}\n\nfn main() {}\n"
+   },
+   "options": [
+    {
+     "t": "`dyn Shape` has no fixed size, so a `Vec` cannot lay out its elements",
+     "ok": true
+    },
+    {
+     "t": "Traits cannot be used as types",
+     "why": "They can, behind a pointer: `&dyn Shape` or `Box<dyn Shape>`."
+    },
+    {
+     "t": "`Vec` only holds `Copy` types",
+     "why": "`Vec<String>` is fine. `Vec` holds any sized type."
+    },
+    {
+     "t": "`area` takes `&self`",
+     "why": "`&self` methods are what make a trait object usable."
+    }
+   ],
+   "error": "error[E0277]: the size for values of type `(dyn Shape + 'static)` cannot be known at compilation time",
+   "explain": "A `Vec` stores its elements back to back, so each must have the same known size. `Box<dyn Shape>` is a pointer, which always has the same size, and it points at the real value on the heap."
+  },
+  "link": {
+   "text": "Trait objects in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch18-02-trait-objects.html"
+  },
+  "run": "cd snippets/10-traits && cargo run",
+  "pg": true,
+  "pgCode": "use std::f64::consts::PI;\n\ntrait Shape {\n    fn area(&self) -> f64;\n    fn name(&self) -> String {\n        String::from(\"shape\") // default method\n    }\n}\n\nstruct Square(f64);\nstruct Circle(f64);\n\nimpl Shape for Square {\n    fn area(&self) -> f64 {\n        self.0 * self.0\n    }\n    fn name(&self) -> String {\n        String::from(\"square\")\n    }\n}\n\nimpl Shape for Circle {\n    fn area(&self) -> f64 {\n        PI * self.0 * self.0\n    }\n}\n\nfn main() {\n    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Square(2.0)), Box::new(Circle(1.0))];\n    for s in &shapes {\n        println!(\"{} {:.2}\", s.name(), s.area());\n    }\n}\n"
+ },
+ {
+  "id": "iterators",
+  "n": 11,
+  "short": "Iterators",
+  "title": "Iterators and closures",
+  "used": "skillcheck steps 3, 4, 5, 6",
+  "explain": "Iterator chains are lazy: `filter` and `map` do nothing until a consumer such as `count`, `collect` or `all` pulls values through. A closure is written `|x| expr`. Compare `array.filter(...).length` in TypeScript, but with no intermediate array. `collect` needs a target type, often written on the binding.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "const text = \"alpha\\n\\nbeta\\n  \\ngamma\";\n\nconst nonEmpty = text.split(\"\\n\").filter((l) => l.trim() !== \"\").length;\nconst lens = text.split(\"\\n\").map((l) => l.length);\nconst valid = [...\"abc-123\"].every((c) => /[a-z0-9-]/.test(c));\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 11: src/main.rs",
+    "lang": "rust",
+    "code": "fn main() {\n    let text = \"alpha\\n\\nbeta\\n  \\ngamma\";\n\n    let non_empty = text.lines().filter(|l| !l.trim().is_empty()).count();\n    let lens: Vec<usize> = text.lines().map(|l| l.len()).collect();\n    let valid = \"abc-123\"\n        .chars()\n        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');\n\n    println!(\"{non_empty} {lens:?} {valid}\");\n}\n",
+    "callouts": [
+     {
+      "line": 4,
+      "tok": ".filter(|l| !l.trim().is_empty())",
+      "text": "A closure: `|l|` is the parameter list. Nothing runs yet."
+     },
+     {
+      "line": 4,
+      "tok": ".count()",
+      "text": "A consumer. The work happens here."
+     },
+     {
+      "line": 5,
+      "tok": ".collect()",
+      "text": "Consumes the iterator into a `Vec`. The type on the binding picks the collection."
+     },
+     {
+      "line": 8,
+      "tok": ".all(",
+      "text": "Stops at the first `false`."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "What does the program above print?",
+   "mono": true,
+   "options": [
+    {
+     "t": "3 [5, 0, 4, 2, 5] true",
+     "ok": true
+    },
+    {
+     "t": "3 [5, 4, 5] true",
+     "why": "`lines()` keeps empty and blank lines, so `lens` has five entries."
+    },
+    {
+     "t": "5 [5, 0, 4, 2, 5] true",
+     "why": "`filter` drops the two blank lines before `count` runs."
+    },
+    {
+     "t": "3 [5, 0, 4, 2, 5] false",
+     "why": "Lowercase letters, digits and `-` are all allowed, so `all` returns true."
+    }
+   ],
+   "explain": "`lines()` yields five lines, two of them blank. `filter` plus `count` sees three non-blank lines, `map` measures all five in bytes, and every character in `abc-123` passes the test."
+  },
+  "link": {
+   "text": "Iterators in the Rust Book",
+   "url": "https://doc.rust-lang.org/stable/book/ch13-02-iterators.html"
+  },
+  "run": "cd snippets/11-iterators && cargo run",
+  "pg": true,
+  "pgCode": "fn main() {\n    let text = \"alpha\\n\\nbeta\\n  \\ngamma\";\n\n    let non_empty = text.lines().filter(|l| !l.trim().is_empty()).count();\n    let lens: Vec<usize> = text.lines().map(|l| l.len()).collect();\n    let valid = \"abc-123\"\n        .chars()\n        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');\n\n    println!(\"{non_empty} {lens:?} {valid}\");\n}\n"
+ },
+ {
+  "id": "modules",
+  "n": 12,
+  "short": "Modules",
+  "title": "Modules, pub and pub use",
+  "used": "skillcheck steps 4, 5",
+  "explain": "Items are private to their module by default, and `pub` only makes an item as visible as its module is. A `pub const` inside a private `mod` is unreachable from other crates, so if nothing uses it, `dead_code` fires. `pub use` re-exports it at a path you choose, like `export { X } from \"./x\"`. This hit the skillcheck scaffold: `MAX_BODY_LINES` failed `clippy -D warnings` until it was re-exported.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "// index.ts\nexport { MAX_BODY_LINES } from \"./limits\";\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 12: src/lib.rs (main.rs calls modules_demo::MAX_BODY_LINES)",
+    "lang": "rust",
+    "code": "#![deny(dead_code)] // what `clippy -- -D warnings` does to warnings\n\nmod limits {\n    pub const MAX_BODY_LINES: usize = 500;\n}\n\npub use limits::MAX_BODY_LINES;\n",
+    "callouts": [
+     {
+      "line": 1,
+      "tok": "#![deny(dead_code)]",
+      "text": "A stand-in for CI's `clippy -D warnings`: the warning becomes an error."
+     },
+     {
+      "line": 3,
+      "tok": "mod limits",
+      "text": "A private module. Code outside this file cannot name `limits::`."
+     },
+     {
+      "line": 4,
+      "tok": "pub const",
+      "text": "Public only as far as `limits` is visible, so outside the crate it is unreachable."
+     },
+     {
+      "line": 7,
+      "tok": "pub use limits::MAX_BODY_LINES;",
+      "text": "Re-export at the crate root. It is public API now, and no longer dead."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Delete the `pub use` line and the build fails with: constant `MAX_BODY_LINES` is never used. Which fix is idiomatic?",
+   "code": {
+    "caption": "Challenge code (fail/src/lib.rs)",
+    "lang": "rust",
+    "code": "#![deny(dead_code)] // what `clippy -- -D warnings` does to warnings\n\nmod limits {\n    pub const MAX_BODY_LINES: usize = 500;\n}\n"
+   },
+   "mono": true,
+   "options": [
+    {
+     "t": "#[allow(dead_code)] on the const",
+     "why": "That only silences the lint. The const is still unreachable for everyone else."
+    },
+    {
+     "t": "pub use limits::MAX_BODY_LINES;",
+     "ok": true
+    },
+    {
+     "t": "Delete the const",
+     "why": "You wanted it public, so deleting it loses the feature."
+    },
+    {
+     "t": "pub mod limits",
+     "why": "It compiles, but it publishes the module layout as API. A re-export keeps `limits` private."
+    }
+   ],
+   "explain": "A `pub` item in a private module is dead code to the compiler unless something re-exports it. `pub use` at the crate root makes it part of the public API and keeps your module layout private."
+  },
+  "link": {
+   "text": "Re-exporting with pub use",
+   "url": "https://doc.rust-lang.org/stable/book/ch07-04-bringing-paths-into-scope-with-the-use-keyword.html"
+  },
+  "run": "cd snippets/12-modules && cargo run",
+  "pg": false
+ },
+ {
+  "id": "tests",
+  "n": 13,
+  "short": "Tests",
+  "title": "Tests and #[ignore]",
+  "used": "skillcheck steps 1, 8; walrus-pin steps 1, 5",
+  "explain": "Unit tests sit next to the code in a `#[cfg(test)]` module, so they compile only for `cargo test`. Mark a function `#[test]` and check with `assert_eq!`. `#[ignore = \"reason\"]` skips a test until you ask for it. That is how both repos hide the tests of steps you have not done yet.",
+  "ts": {
+   "caption": "TypeScript (Jest or Vitest)",
+   "lang": "ts",
+   "code": "test(\"adds ten percent\", () => {\n  expect(addTax(200, 10)).toBe(220);\n});\n\ntest.skip(\"later\", () => {\n  // not yet\n});\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 13: src/main.rs",
+    "lang": "rust",
+    "code": "fn add_tax(price: u32, percent: u32) -> u32 {\n    price + price * percent / 100\n}\n\nfn main() {\n    println!(\"{}\", add_tax(200, 10));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn adds_ten_percent() {\n        assert_eq!(add_tax(200, 10), 220);\n    }\n\n    #[test]\n    #[ignore = \"needs the real network\"]\n    fn later() {\n        todo!(\"write this test\");\n    }\n}\n",
+    "callouts": [
+     {
+      "line": 9,
+      "tok": "#[cfg(test)]",
+      "text": "Compiled only under `cargo test`."
+     },
+     {
+      "line": 11,
+      "tok": "use super::*;",
+      "text": "Brings the parent module's items into scope."
+     },
+     {
+      "line": 13,
+      "tok": "#[test]",
+      "text": "Marks a test. It passes unless it panics."
+     },
+     {
+      "line": 15,
+      "tok": "assert_eq!",
+      "text": "Panics and prints both values if they differ."
+     },
+     {
+      "line": 19,
+      "tok": "#[ignore = \"needs the real network\"]",
+      "text": "Skipped by default. The text is shown in the test report."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Which command runs only the ignored tests?",
+   "mono": true,
+   "options": [
+    {
+     "t": "cargo test -- --ignored",
+     "ok": true
+    },
+    {
+     "t": "cargo test --ignored",
+     "why": "Cargo has no such flag. Flags for the test binary go after `--`."
+    },
+    {
+     "t": "cargo test -- --include-ignored",
+     "why": "That runs every test, ignored ones included."
+    },
+    {
+     "t": "cargo test ignored",
+     "why": "That filters by name: tests whose name contains `ignored`."
+    }
+   ],
+   "explain": "Everything after `--` goes to the test binary. `--ignored` runs only ignored tests; `--include-ignored` runs all of them. This is how you check a step: remove its `#[ignore]` lines, then run the tests."
+  },
+  "link": {
+   "text": "Controlling how tests are run",
+   "url": "https://doc.rust-lang.org/stable/book/ch11-02-running-tests.html"
+  },
+  "run": "cd snippets/13-tests && cargo test -- --ignored",
+  "pg": true,
+  "pgCode": "fn add_tax(price: u32, percent: u32) -> u32 {\n    price + price * percent / 100\n}\n\nfn main() {\n    println!(\"{}\", add_tax(200, 10));\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn adds_ten_percent() {\n        assert_eq!(add_tax(200, 10), 220);\n    }\n\n    #[test]\n    #[ignore = \"needs the real network\"]\n    fn later() {\n        todo!(\"write this test\");\n    }\n}\n"
+ },
+ {
+  "id": "serde",
+  "n": 14,
+  "short": "Serde",
+  "title": "Serde and externally tagged enums",
+  "used": "skillcheck step 7; walrus-pin step 2",
+  "explain": "`#[derive(Deserialize)]` writes the JSON parser for your types, and a wrong shape becomes an `Err` instead of a surprise `undefined`. `rename_all = \"camelCase\"` maps `item_id` to `itemId`. An enum is externally tagged by default: the variant name is the single key, as in `{\"created\": {...}}`.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "type Reply = {\n  created?: { itemId: string; sizeBytes: number };\n  existing?: { itemId: string };\n};\n\n// a cast, not a check: wrong JSON slips through\nconst reply = JSON.parse(text) as Reply;\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 14: src/main.rs (needs serde and serde_json)",
+    "lang": "rust",
+    "code": "use serde::Deserialize;\n\n#[derive(Debug, Deserialize)]\n#[serde(rename_all = \"camelCase\")]\nenum Reply {\n    Created(Created),\n    Existing(Existing),\n}\n\n#[derive(Debug, Deserialize)]\n#[serde(rename_all = \"camelCase\")]\nstruct Created {\n    item_id: String,\n    size_bytes: u64,\n}\n\n#[derive(Debug, Deserialize)]\n#[serde(rename_all = \"camelCase\")]\nstruct Existing {\n    item_id: String,\n}\n\nfn main() -> Result<(), serde_json::Error> {\n    let a = r#\"{\"created\": {\"itemId\": \"a1\", \"sizeBytes\": 3}}\"#;\n    let b = r#\"{\"existing\": {\"itemId\": \"b2\"}}\"#;\n    for text in [a, b] {\n        match serde_json::from_str::<Reply>(text)? {\n            Reply::Created(c) => println!(\"created {} ({} bytes)\", c.item_id, c.size_bytes),\n            Reply::Existing(e) => println!(\"existing {}\", e.item_id),\n        }\n    }\n    Ok(())\n}\n",
+    "callouts": [
+     {
+      "line": 3,
+      "tok": "#[derive(Debug, Deserialize)]",
+      "text": "Writes the parsing code at compile time."
+     },
+     {
+      "line": 4,
+      "tok": "rename_all",
+      "text": "On an enum it renames the variants: `Created` becomes `created`."
+     },
+     {
+      "line": 6,
+      "tok": "Created(Created)",
+      "text": "The variant name is the JSON key. Its value is the inner object."
+     },
+     {
+      "line": 11,
+      "tok": "rename_all",
+      "text": "On a struct it renames the fields: `item_id` becomes `itemId`."
+     },
+     {
+      "line": 27,
+      "tok": "from_str::<Reply>(text)?",
+      "text": "A malformed or unexpected shape is an `Err`."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "Which JSON does `serde_json::from_str::<Reply>` accept as a `Created`?",
+   "mono": true,
+   "options": [
+    {
+     "t": "{\"created\": {\"itemId\": \"a1\", \"sizeBytes\": 3}}",
+     "ok": true
+    },
+    {
+     "t": "{\"type\": \"created\", \"itemId\": \"a1\", \"sizeBytes\": 3}",
+     "why": "That is the internally tagged form. It needs `#[serde(tag = \"type\")]`."
+    },
+    {
+     "t": "{\"Created\": {\"item_id\": \"a1\", \"size_bytes\": 3}}",
+     "why": "`rename_all` renamed the variant and the fields, so the Rust names are not accepted."
+    },
+    {
+     "t": "[\"created\", {\"itemId\": \"a1\", \"sizeBytes\": 3}]",
+     "why": "Arrays map to tuples, not to externally tagged enums."
+    }
+   ],
+   "explain": "Externally tagged means one key, the variant name, whose value holds the data. `rename_all` changes the names serde expects in JSON, not the Rust names."
+  },
+  "link": {
+   "text": "Serde enum representations",
+   "url": "https://serde.rs/enum-representations.html"
+  },
+  "run": "cd snippets/14-serde && cargo run",
+  "pg": false
+ },
+ {
+  "id": "async",
+  "n": 15,
+  "short": "Async",
+  "title": "async/await with tokio",
+  "used": "walrus-pin async primer, steps 3, 4, 5",
+  "explain": "An `async fn` returns a future, a description of work, and does not run it. Unlike a JavaScript Promise, it is lazy: nothing happens until you `.await` it or hand it to a runtime such as tokio. `join!` runs futures at the same time. Never call `std::thread::sleep` in async code: it blocks the thread and stalls every other task. Use `tokio::time::sleep`.",
+  "ts": {
+   "caption": "TypeScript",
+   "lang": "ts",
+   "code": "async function work(name: string, ms: number) {\n  await sleep(ms);\n  console.log(`${name} finished`);\n}\n\nconst lazy = work(\"lazy\", 10); // already running\nawait Promise.all([work(\"slow\", 80), work(\"fast\", 20)]);\nconsole.log(\"done\");\n"
+  },
+  "plates": [
+   {
+    "caption": "Plate 15: src/main.rs (needs tokio)",
+    "lang": "rust",
+    "code": "use std::time::Duration;\nuse tokio::time::sleep;\n\nasync fn work(name: &str, ms: u64) {\n    sleep(Duration::from_millis(ms)).await;\n    println!(\"{name} finished\");\n}\n\n#[tokio::main]\nasync fn main() {\n    let _lazy = work(\"lazy\", 10); // a future nobody awaits: it never runs\n    tokio::join!(work(\"slow\", 80), work(\"fast\", 20));\n    println!(\"done\");\n}\n",
+    "callouts": [
+     {
+      "line": 4,
+      "tok": "async fn work",
+      "text": "Calling it returns a future. Nothing runs yet."
+     },
+     {
+      "line": 5,
+      "tok": ".await",
+      "text": "Pauses this task and lets the runtime run others."
+     },
+     {
+      "line": 9,
+      "tok": "#[tokio::main]",
+      "text": "Builds a runtime and runs `main` on it."
+     },
+     {
+      "line": 11,
+      "tok": "let _lazy",
+      "text": "Created, never awaited, never run: no `lazy finished` line."
+     },
+     {
+      "line": 12,
+      "tok": "tokio::join!",
+      "text": "Runs both at once. Total time is about 80 ms, not 100."
+     }
+    ]
+   }
+  ],
+  "challenge": {
+   "prompt": "What does the program above print?",
+   "mono": true,
+   "options": [
+    {
+     "t": "fast finished\nslow finished\ndone",
+     "ok": true
+    },
+    {
+     "t": "lazy finished\nfast finished\nslow finished\ndone",
+     "why": "`work(\"lazy\", 10)` only creates a future. Nobody awaits it, so it never runs."
+    },
+    {
+     "t": "slow finished\nfast finished\ndone",
+     "why": "The sleeps overlap, so the shorter one finishes first."
+    },
+    {
+     "t": "done",
+     "why": "`join!` waits for both futures, so their lines print before `done`."
+    }
+   ],
+   "explain": "Calling an async fn without `.await` does nothing: it just returns a future. `join!` polls the other two together, so `fast` (20 ms) finishes before `slow` (80 ms)."
+  },
+  "link": {
+   "text": "Futures and the async syntax",
+   "url": "https://doc.rust-lang.org/stable/book/ch17-01-futures-and-syntax.html"
+  },
+  "run": "cd snippets/15-async && cargo run",
+  "pg": false
+ }
+];
+
+const KEY = "rust-in-a-day:done";
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const rich = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+/* ---- tiny tokenizer ---- */
+const RUST_KW = new Set("as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while true false".split(" "));
+const RUST_PRIM = new Set("i8 i16 i32 i64 u8 u16 u32 u64 usize isize f32 f64 bool char str".split(" "));
+const TS_KW = new Set("const let var function return if else for of in new class interface type async await import from export extends constructor public readonly switch case throw typeof true false null undefined void as".split(" "));
+const TS_TYPES = new Set("string number boolean unknown never any".split(" "));
+const RE = {
+  rust: /(\/\/.*)|(r#"[^]*?"#|"(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])')|('[A-Za-z_]\w*)|(#!?\[[^\]]*\])|([A-Za-z_]\w*!)(?=[(\[{])|(\d[\d_]*(?:\.\d+)?(?:[a-z]\w*)?)|([A-Za-z_]\w*)/g,
+  ts: /(\/\/.*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\d[\d_]*(?:\.\d+)?)|([A-Za-z_$][\w$]*)/g,
+  json: /("(?:\\.|[^"\\])*")|(-?\d[\d.]*)|(true|false|null)/g,
+  toml: /(#.*)|("(?:\\.|[^"\\])*")|(^\[[^\]]+\])|(\d[\d_.]*)|([A-Za-z_][\w-]*)/g,
+  sh: /(#.*)|("(?:\\.|[^"\\])*"|'[^']*')|(--?[A-Za-z][\w-]*)|([A-Za-z_][\w-]*)/g
+};
+const span = (c, t) => '<span class="' + c + '">' + esc(t) + "</span>";
+
+function token(lang, m, idx, prev) {
+  const t = m[0];
+  if (lang === "rust") {
+    if (m[1]) return span("c", t);
+    if (m[2] || m[3]) return span("s", t);
+    if (m[4]) return span("l", t);
+    if (m[5]) return span("a", t);
+    if (m[6]) return span("m", t);
+    if (m[7]) return esc(t);
+    if (RUST_KW.has(t)) return span("k", t);
+    if (prev === "fn") return span("f", t);
+    if (RUST_PRIM.has(t) || /^[A-Z]/.test(t)) return span("t2", t);
+    return esc(t);
+  }
+  if (lang === "ts") {
+    if (m[1]) return span("c", t);
+    if (m[2]) return span("s", t);
+    if (m[3]) return esc(t);
+    if (TS_KW.has(t)) return span("k", t);
+    if (TS_TYPES.has(t) || /^[A-Z]/.test(t)) return span("t2", t);
+    return esc(t);
+  }
+  if (lang === "json") {
+    if (m[1]) return span("s", t);
+    if (m[3]) return span("k", t);
+    return esc(t);
+  }
+  if (lang === "toml") {
+    if (m[1]) return span("c", t);
+    if (m[2]) return span("s", t);
+    if (m[3]) return span("k", t);
+    return esc(t);
+  }
+  if (lang === "sh") {
+    if (m[1]) return span("c", t);
+    if (m[2]) return span("s", t);
+    if (m[4] && idx === 0) return span("k", t);
+    return esc(t);
+  }
+  return esc(t);
+}
+
+function hlLine(line, lang) {
+  const src = RE[lang];
+  if (!src) return esc(line);
+  const re = new RegExp(src.source, "g");
+  let out = "", last = 0, prev = "", m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    out += token(lang, m, m.index, prev);
+    last = m.index + m[0].length;
+    prev = m[0];
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---- rendering ---- */
+function codeBlock(p) {
+  const lines = p.code.replace(/\n$/, "").split("\n");
+  const pinsBy = {};
+  (p.callouts || []).forEach((c, i) => { (pinsBy[c.line] = pinsBy[c.line] || []).push(i + 1); });
+  const rows = lines.map((ln, i) => {
+    const pins = pinsBy[i + 1];
+    const text = '<span class="t">' + (ln ? hlLine(ln, p.lang) : " ") + "</span>";
+    const tail = pins
+      ? '<i class="lead"></i><span class="pins">' + pins.map((n) => '<b class="pin">' + n + "</b>").join("") + "</span>"
+      : "";
+    return '<div class="ln">' + text + tail + "</div>";
+  }).join("");
+  return '<div class="code" tabindex="0" role="region" aria-label="Code listing"><div class="lines">' + rows + "</div></div>";
+}
+
+function plate(p, key, minor) {
+  const notes = (p.callouts || []).map((c, i) =>
+    '<li><b class="pin">' + (i + 1) + "</b><span>" + rich(c.text) + "</span></li>").join("");
+  return '<figure class="plate' + (minor ? " minor" : "") + '" style="margin-inline:0">' +
+    '<div class="plate-head"><figcaption>' + esc(p.caption) + "</figcaption>" +
+    '<button type="button" class="copy" data-copy="' + key + '">Copy</button></div>' +
+    '<div class="plate-body' + (notes ? " has-notes" : "") + '">' + codeBlock(p) +
+    (notes ? '<ol class="notes" aria-label="Notes on the code">' + notes + "</ol>" : "") +
+    "</div></figure>";
+}
+
+function challenge(L, i) {
+  const ch = L.challenge;
+  let body = '<h3>Challenge</h3><p class="q">' + rich(ch.prompt) + "</p>";
+  if (ch.inline) body += '<p class="q"><code>' + esc(ch.inline) + "</code></p>";
+  if (ch.code) body += plate({ caption: ch.code.caption, lang: ch.code.lang, code: ch.code.code, callouts: [] }, i + ":c", false);
+  body += '<div class="opts" role="group" aria-label="Choices">' + ch.options.map((o, j) =>
+    '<button type="button" class="opt' + (ch.mono ? " mono" : "") + '" data-o="' + j + '">' + (ch.mono ? esc(o.t) : rich(o.t)) + "</button>").join("") + "</div>";
+  return '<div class="challenge" data-l="' + i + '">' + body + "</div>";
+}
+
+function foot(L) {
+  let first;
+  if (L.pg) {
+    const url = "https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=" + encodeURIComponent(L.pgCode);
+    first = '<a href="' + esc(url) + '">Open in Rust Playground</a>';
+  } else {
+    first = '<span class="run">Run it in the snippets folder: <code>' + esc(L.run) + "</code></span>";
+  }
+  return '<div class="foot">' + first +
+    '<a href="' + esc(L.link.url) + '">' + esc(L.link.text) + "</a>" +
+    '<label class="done-label"><input type="checkbox" data-done="' + esc(L.id) + '"> Mark lesson done</label></div>';
+}
+
+function lessonHtml(L, i) {
+  const ts = L.ts ? plate({ caption: L.ts.caption, lang: L.ts.lang, code: L.ts.code, callouts: [] }, i + ":t", true) : "";
+  return '<section class="lesson" id="' + esc(L.id) + '" aria-labelledby="h-' + esc(L.id) + '">' +
+    '<h2 id="h-' + esc(L.id) + '"><span class="num">' + L.n + ".</span>" + esc(L.title) + "</h2>" +
+    '<p class="used">Used in: ' + esc(L.used) + "</p>" +
+    '<p class="explain">' + rich(L.explain) + "</p>" +
+    ts + L.plates.map((p, pi) => plate(p, i + ":" + pi, false)).join("") +
+    challenge(L, i) + foot(L) + "</section>";
+}
+
+$("#lessons").innerHTML = DATA.map(lessonHtml).join("");
+$("#nav").innerHTML = DATA.map((L) => '<a href="#' + esc(L.id) + '" data-nav="' + esc(L.id) + '">' + L.n + " " + esc(L.short) + "</a>").join("");
+
+/* ---- progress ---- */
+const ids = new Set(DATA.map((L) => L.id));
+function loadDone() {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return new Set(v.filter((x) => ids.has(x)));
+  } catch (e) { return new Set(); }
+}
+function saveDone(set) {
+  try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch (e) { /* storage may be blocked */ }
+}
+const done = loadDone();
+function paint() {
+  const n = done.size, total = DATA.length;
+  $("#meter-text").textContent = n + " of " + total + " done";
+  $("#barfill").style.width = (100 * n / total) + "%";
+  $("#bar").setAttribute("aria-valuenow", String(n));
+  document.querySelectorAll("[data-done]").forEach((cb) => { cb.checked = done.has(cb.dataset.done); });
+  document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("done", done.has(a.dataset.nav)); });
+}
+paint();
+
+/* ---- events ---- */
+function textFor(key) {
+  const [li, which] = key.split(":");
+  const L = DATA[+li];
+  if (which === "c") return L.challenge.code.code;
+  if (which === "t") return L.ts.code;
+  return L.plates[+which].code;
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function onCopy(btn) {
+  const text = textFor(btn.dataset.copy);
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (e) {
+    ok = fallbackCopy(text);
+  }
+  btn.textContent = ok ? "Copied" : "Select and copy";
+  setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+}
+
+function onOption(btn) {
+  const box = btn.closest(".challenge");
+  const L = DATA[+box.dataset.l];
+  const ch = L.challenge;
+  const j = +btn.dataset.o;
+  const picked = ch.options[j];
+  const right = ch.options.findIndex((o) => o.ok);
+  box.querySelectorAll(".opt").forEach((b, k) => {
+    b.classList.toggle("right", k === right);
+    b.classList.toggle("wrong", k === j && !picked.ok);
+    b.setAttribute("aria-pressed", String(k === j));
+  });
+  const old = box.querySelector(".reveal");
+  if (old) old.remove();
+  const div = document.createElement("div");
+  div.className = "reveal" + (picked.ok ? "" : " bad");
+  div.setAttribute("role", "status");
+  if (picked.ok) {
+    div.innerHTML = "<p><strong>Correct.</strong> " + rich(ch.explain) + "</p>" +
+      (ch.error ? '<p class="errline">' + esc(ch.error) + "</p>" : "");
+  } else {
+    div.innerHTML = "<p><strong>Not quite.</strong> " + rich(picked.why) + " The right answer is highlighted. Pick it to read why, or try again.</p>";
+  }
+  box.appendChild(div);
+}
+
+$("#lessons").addEventListener("click", (e) => {
+  const copy = e.target.closest(".copy");
+  if (copy) { onCopy(copy); return; }
+  const opt = e.target.closest(".opt");
+  if (opt) onOption(opt);
+});
+$("#lessons").addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-done]");
+  if (!cb) return;
+  if (cb.checked) done.add(cb.dataset.done); else done.delete(cb.dataset.done);
+  saveDone(done);
+  paint();
+});
+}
+</script>
+</body>
+</html>

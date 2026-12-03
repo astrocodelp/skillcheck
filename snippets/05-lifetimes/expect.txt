@@ -1,0 +1,2 @@
+stdout: mode -> fast
+fail: E0106

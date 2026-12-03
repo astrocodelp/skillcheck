@@ -1,0 +1,1 @@
+stdout: error: cannot read /no/such/file\nerror: bad port: invalid digit found in string\nerror: missing key port\nport 8080

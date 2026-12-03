@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rust in a day</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#10131a, #e9ecf1);
+  --ground: light-dark(#ffffff, #0f1217);
+  --tint: light-dark(#f3f5f8, #161b22);
+  --muted: light-dark(#4d5666, #a2abb8);
+  --rule: light-dark(#d5d9e0, #2b3340);
+  --carmine: light-dark(#c1121f, #ff6b74);
+  --prussian: light-dark(#0b4f8a, #79b6f2);
+  --str: light-dark(#44546b, #b4c3d9);
+  --serif: "Literata", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1rem/1.6 var(--serif);
+}
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }
+a { color: var(--prussian); text-underline-offset: 0.15em; }
+a:focus-visible, button:focus-visible, input:focus-visible, .code:focus-visible {
+  outline: 2px solid var(--prussian);
+  outline-offset: 2px;
+}
+code {
+  font: 400 0.88em var(--mono);
+  background: var(--tint);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.05em 0.3em;
+  overflow-wrap: anywhere;
+}
+
+/* top */
+.top { padding: 2.5rem 0 0; }
+h1 { font: 600 clamp(2.2rem, 7vw, 3.6rem)/1.05 var(--serif); margin: 0 0 0.5rem; letter-spacing: -0.01em; }
+.sub { margin: 0; font-size: 1.15rem; color: var(--muted); }
+.meter { display: flex; align-items: center; gap: 0.75rem; margin: 1.5rem 0 1rem; }
+.bar { flex: 1; height: 0.6rem; border: 1px solid var(--ink); background: var(--ground); }
+.bar > span { display: block; height: 100%; width: 0; background: var(--prussian); }
+.meter p { margin: 0; font: 400 0.9rem var(--mono); white-space: nowrap; }
+.scroll {
+  display: flex; gap: 0.25rem; overflow-x: auto;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  padding: 0.25rem 0;
+}
+.scroll a {
+  flex: none; display: inline-flex; align-items: center;
+  min-height: 44px; padding: 0 0.75rem; white-space: nowrap;
+  text-decoration: none; font-size: 0.95rem;
+}
+.scroll a:hover { text-decoration: underline; }
+.scroll a.done { box-shadow: inset 0 -2px 0 var(--prussian); }
+
+/* lesson */
+.lesson { padding: 2.75rem 0 1.5rem; border-top: 1px solid var(--ink); margin-top: 2.5rem; scroll-margin-top: 1rem; }
+.lesson:first-child { margin-top: 1.5rem; }
+h2 { font: 600 clamp(1.45rem, 4vw, 1.9rem)/1.2 var(--serif); margin: 0; }
+h2 .num { color: var(--prussian); margin-right: 0.4rem; }
+.used { margin: 0.35rem 0 1rem; color: var(--muted); font-size: 0.92rem; }
+.explain { margin: 0 0 1.25rem; max-width: 46rem; font-size: 1.05rem; }
+
+/* plate */
+.plate {
+  margin: 1.25rem 0; padding: 0.75rem;
+  border: 1px solid var(--ink); outline: 1px solid var(--rule); outline-offset: 3px;
+  background: var(--tint);
+}
+.plate.minor { border-color: var(--rule); outline: none; }
+.plate-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.plate-head figcaption { font: italic 400 0.92rem var(--serif); color: var(--muted); overflow-wrap: anywhere; }
+.copy {
+  flex: none; min-height: 44px; min-width: 44px; padding: 0 0.8rem;
+  font: 400 0.82rem var(--mono); color: var(--prussian);
+  background: var(--ground); border: 1px solid var(--prussian); border-radius: 4px; cursor: pointer;
+}
+.plate-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 1.5rem; }
+.plate-body.has-notes { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); }
+.code {
+  min-width: 0; overflow-x: auto;
+  background: var(--ground); border: 1px solid var(--rule);
+  padding: 0.6rem 0.75rem;
+  font: 400 0.86rem/1.65 var(--mono);
+  tab-size: 4;
+}
+.lines { display: inline-block; min-width: 100%; }
+.ln { display: flex; align-items: baseline; }
+.t { white-space: pre; min-height: 1.65em; }
+.lead { flex: 1 1 auto; min-width: 1.25rem; margin: 0 0.35rem 0 0.6rem; border-top: 1px dotted var(--prussian); align-self: center; }
+.pins { display: inline-flex; gap: 0.2rem; flex: none; }
+.pin {
+  display: inline-grid; place-items: center; flex: none;
+  inline-size: 1.4rem; block-size: 1.4rem; border-radius: 50%;
+  border: 1px solid var(--prussian); color: var(--prussian); background: var(--ground);
+  font: 600 0.72rem/1 var(--mono);
+}
+.notes { list-style: none; margin: 0; padding: 0; font-size: 0.92rem; line-height: 1.45; align-self: start; }
+.notes li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0.55rem; margin: 0 0 0.8rem; }
+.notes li .pin { margin-top: 0.1rem; }
+
+/* syntax: restrained, three inks */
+.c { color: var(--muted); font-style: italic; }
+.s { color: var(--str); }
+.k { color: var(--prussian); font-weight: 600; }
+.l { color: var(--carmine); font-weight: 600; }
+.m { color: var(--prussian); }
+.a { color: var(--muted); }
+.t2 { font-weight: 600; }
+.f { font-weight: 600; }
+
+/* challenge */
+.challenge { margin: 1.5rem 0; padding: 1rem; border-left: 4px solid var(--prussian); background: var(--tint); }
+.challenge h3 { margin: 0 0 0.35rem; font: 600 1.05rem var(--serif); }
+.challenge .q { margin: 0 0 0.5rem; }
+.challenge .plate { background: var(--ground); }
+.challenge .code { background: var(--tint); }
+.opts { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.opt {
+  min-height: 44px; width: 100%; text-align: left; padding: 0.55rem 0.8rem;
+  font: 400 1rem/1.4 var(--serif); color: var(--ink);
+  background: var(--ground); border: 1px solid var(--ink); border-radius: 4px; cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.opt.mono { font: 400 0.85rem/1.5 var(--mono); white-space: pre-wrap; }
+.opt:hover { border-color: var(--prussian); }
+.opt.right { border-color: var(--prussian); color: var(--prussian); box-shadow: inset 0 0 0 1px var(--prussian); }
+.opt.wrong { border-color: var(--carmine); color: var(--carmine); box-shadow: inset 0 0 0 1px var(--carmine); }
+.reveal { margin-top: 0.8rem; padding: 0.55rem 0.8rem; border-left: 3px solid var(--prussian); background: var(--ground); animation: rise 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+.reveal.bad { border-left-color: var(--carmine); }
+.reveal p { margin: 0.2rem 0; }
+.reveal strong { color: var(--prussian); }
+.reveal.bad strong { color: var(--carmine); }
+.reveal .errline { font: 400 0.82rem/1.4 var(--mono); color: var(--carmine); overflow-wrap: anywhere; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+
+/* foot */
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; margin-top: 1rem; font-size: 0.95rem; }
+.foot a, .foot .run { display: inline-flex; align-items: center; min-height: 44px; }
+.foot .run { color: var(--muted); overflow-wrap: anywhere; }
+.done-label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; margin-left: auto; }
+.done-label input { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--prussian); }
+.end { padding: 2rem 0 3rem; color: var(--muted); font-size: 0.92rem; border-top: 1px solid var(--ink); margin-top: 2.5rem; }
+
+@media (max-width: 760px) {
+  .plate-body.has-notes { grid-template-columns: minmax(0, 1fr); }
+  .code { font-size: 0.8rem; }
+  .meter p { font-size: 0.82rem; }
+  .done-label { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Rust in a day</h1>
+    <p class="sub">Fifteen short lessons for the skillcheck and walrus-pin repos.</p>
+    <div class="meter">
+      <div class="bar" id="bar" role="progressbar" aria-label="Lessons done" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0"><span id="barfill"></span></div>
+      <p id="meter-text">0 of 15 done</p>
+    </div>
+    <nav class="scroll" id="nav" aria-label="Lessons"></nav>
+  </header>
+  <main id="lessons"><noscript><p>This page needs JavaScript to show the lessons.</p></noscript></main>
+  <p class="end">Every snippet on this page lives in <code>snippets/</code> and is checked with <code>snippets/check.sh</code>.</p>
+</div>
+
+<script>
+{
+const DATA = __DATA__;
+
+const KEY = "rust-in-a-day:done";
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const rich = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+/* ---- tiny tokenizer ---- */
+const RUST_KW = new Set("as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while true false".split(" "));
+const RUST_PRIM = new Set("i8 i16 i32 i64 u8 u16 u32 u64 usize isize f32 f64 bool char str".split(" "));
+const TS_KW = new Set("const let var function return if else for of in new class interface type async await import from export extends constructor public readonly switch case throw typeof true false null undefined void as".split(" "));
+const TS_TYPES = new Set("string number boolean unknown never any".split(" "));
+const RE = {
+  rust: /(\/\/.*)|(r#"[^]*?"#|"(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])')|('[A-Za-z_]\w*)|(#!?\[[^\]]*\])|([A-Za-z_]\w*!)(?=[(\[{])|(\d[\d_]*(?:\.\d+)?(?:[a-z]\w*)?)|([A-Za-z_]\w*)/g,
+  ts: /(\/\/.*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\d[\d_]*(?:\.\d+)?)|([A-Za-z_$][\w$]*)/g,
+  json: /("(?:\\.|[^"\\])*")|(-?\d[\d.]*)|(true|false|null)/g,
+  toml: /(#.*)|("(?:\\.|[^"\\])*")|(^\[[^\]]+\])|(\d[\d_.]*)|([A-Za-z_][\w-]*)/g,
+  sh: /(#.*)|("(?:\\.|[^"\\])*"|'[^']*')|(--?[A-Za-z][\w-]*)|([A-Za-z_][\w-]*)/g
+};
+const span = (c, t) => '<span class="' + c + '">' + esc(t) + "</span>";
+
+function token(lang, m, idx, prev) {
+  const t = m[0];
+  if (lang === "rust") {
+    if (m[1]) return span("c", t);
+    if (m[2] || m[3]) return span("s", t);
+    if (m[4]) return span("l", t);
+    if (m[5]) return span("a", t);
+    if (m[6]) return span("m", t);
+    if (m[7]) return esc(t);
+    if (RUST_KW.has(t)) return span("k", t);
+    if (prev === "fn") return span("f", t);
+    if (RUST_PRIM.has(t) || /^[A-Z]/.test(t)) return span("t2", t);
+    return esc(t);
+  }
+  if (lang === "ts") {
+    if (m[1]) return span("c", t);
+    if (m[2]) return span("s", t);
+    if (m[3]) return esc(t);
+    if (TS_KW.has(t)) return span("k", t);
+    if (TS_TYPES.has(t) || /^[A-Z]/.test(t)) return span("t2", t);
+    return esc(t);
+  }
+  if (lang === "json") {
+    if (m[1]) return span("s", t);
+    if (m[3]) return span("k", t);
+    return esc(t);
+  }
+  if (lang === "toml") {
+    if (m[1]) return span("c", t);
+    if (m[2]) return span("s", t);
+    if (m[3]) return span("k", t);
+    return esc(t);
+  }
+  if (lang === "sh") {
+    if (m[1]) return span("c", t);
+    if (m[2]) return span("s", t);
+    if (m[4] && idx === 0) return span("k", t);
+    return esc(t);
+  }
+  return esc(t);
+}
+
+function hlLine(line, lang) {
+  const src = RE[lang];
+  if (!src) return esc(line);
+  const re = new RegExp(src.source, "g");
+  let out = "", last = 0, prev = "", m;
+  while ((m = re.exec(line))) {
+    out += esc(line.slice(last, m.index));
+    out += token(lang, m, m.index, prev);
+    last = m.index + m[0].length;
+    prev = m[0];
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---- rendering ---- */
+function codeBlock(p) {
+  const lines = p.code.replace(/\n$/, "").split("\n");
+  const pinsBy = {};
+  (p.callouts || []).forEach((c, i) => { (pinsBy[c.line] = pinsBy[c.line] || []).push(i + 1); });
+  const rows = lines.map((ln, i) => {
+    const pins = pinsBy[i + 1];
+    const text = '<span class="t">' + (ln ? hlLine(ln, p.lang) : " ") + "</span>";
+    const tail = pins
+      ? '<i class="lead"></i><span class="pins">' + pins.map((n) => '<b class="pin">' + n + "</b>").join("") + "</span>"
+      : "";
+    return '<div class="ln">' + text + tail + "</div>";
+  }).join("");
+  return '<div class="code" tabindex="0" role="region" aria-label="Code listing"><div class="lines">' + rows + "</div></div>";
+}
+
+function plate(p, key, minor) {
+  const notes = (p.callouts || []).map((c, i) =>
+    '<li><b class="pin">' + (i + 1) + "</b><span>" + rich(c.text) + "</span></li>").join("");
+  return '<figure class="plate' + (minor ? " minor" : "") + '" style="margin-inline:0">' +
+    '<div class="plate-head"><figcaption>' + esc(p.caption) + "</figcaption>" +
+    '<button type="button" class="copy" data-copy="' + key + '">Copy</button></div>' +
+    '<div class="plate-body' + (notes ? " has-notes" : "") + '">' + codeBlock(p) +
+    (notes ? '<ol class="notes" aria-label="Notes on the code">' + notes + "</ol>" : "") +
+    "</div></figure>";
+}
+
+function challenge(L, i) {
+  const ch = L.challenge;
+  let body = '<h3>Challenge</h3><p class="q">' + rich(ch.prompt) + "</p>";
+  if (ch.inline) body += '<p class="q"><code>' + esc(ch.inline) + "</code></p>";
+  if (ch.code) body += plate({ caption: ch.code.caption, lang: ch.code.lang, code: ch.code.code, callouts: [] }, i + ":c", false);
+  body += '<div class="opts" role="group" aria-label="Choices">' + ch.options.map((o, j) =>
+    '<button type="button" class="opt' + (ch.mono ? " mono" : "") + '" data-o="' + j + '">' + (ch.mono ? esc(o.t) : rich(o.t)) + "</button>").join("") + "</div>";
+  return '<div class="challenge" data-l="' + i + '">' + body + "</div>";
+}
+
+function foot(L) {
+  let first;
+  if (L.pg) {
+    const url = "https://play.rust-lang.org/?version=stable&mode=debug&edition=2024&code=" + encodeURIComponent(L.pgCode);
+    first = '<a href="' + esc(url) + '">Open in Rust Playground</a>';
+  } else {
+    first = '<span class="run">Run it in the snippets folder: <code>' + esc(L.run) + "</code></span>";
+  }
+  return '<div class="foot">' + first +
+    '<a href="' + esc(L.link.url) + '">' + esc(L.link.text) + "</a>" +
+    '<label class="done-label"><input type="checkbox" data-done="' + esc(L.id) + '"> Mark lesson done</label></div>';
+}
+
+function lessonHtml(L, i) {
+  const ts = L.ts ? plate({ caption: L.ts.caption, lang: L.ts.lang, code: L.ts.code, callouts: [] }, i + ":t", true) : "";
+  return '<section class="lesson" id="' + esc(L.id) + '" aria-labelledby="h-' + esc(L.id) + '">' +
+    '<h2 id="h-' + esc(L.id) + '"><span class="num">' + L.n + ".</span>" + esc(L.title) + "</h2>" +
+    '<p class="used">Used in: ' + esc(L.used) + "</p>" +
+    '<p class="explain">' + rich(L.explain) + "</p>" +
+    ts + L.plates.map((p, pi) => plate(p, i + ":" + pi, false)).join("") +
+    challenge(L, i) + foot(L) + "</section>";
+}
+
+$("#lessons").innerHTML = DATA.map(lessonHtml).join("");
+$("#nav").innerHTML = DATA.map((L) => '<a href="#' + esc(L.id) + '" data-nav="' + esc(L.id) + '">' + L.n + " " + esc(L.short) + "</a>").join("");
+
+/* ---- progress ---- */
+const ids = new Set(DATA.map((L) => L.id));
+function loadDone() {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return new Set(v.filter((x) => ids.has(x)));
+  } catch (e) { return new Set(); }
+}
+function saveDone(set) {
+  try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch (e) { /* storage may be blocked */ }
+}
+const done = loadDone();
+function paint() {
+  const n = done.size, total = DATA.length;
+  $("#meter-text").textContent = n + " of " + total + " done";
+  $("#barfill").style.width = (100 * n / total) + "%";
+  $("#bar").setAttribute("aria-valuenow", String(n));
+  document.querySelectorAll("[data-done]").forEach((cb) => { cb.checked = done.has(cb.dataset.done); });
+  document.querySelectorAll("[data-nav]").forEach((a) => { a.classList.toggle("done", done.has(a.dataset.nav)); });
+}
+paint();
+
+/* ---- events ---- */
+function textFor(key) {
+  const [li, which] = key.split(":");
+  const L = DATA[+li];
+  if (which === "c") return L.challenge.code.code;
+  if (which === "t") return L.ts.code;
+  return L.plates[+which].code;
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function onCopy(btn) {
+  const text = textFor(btn.dataset.copy);
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (e) {
+    ok = fallbackCopy(text);
+  }
+  btn.textContent = ok ? "Copied" : "Select and copy";
+  setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+}
+
+function onOption(btn) {
+  const box = btn.closest(".challenge");
+  const L = DATA[+box.dataset.l];
+  const ch = L.challenge;
+  const j = +btn.dataset.o;
+  const picked = ch.options[j];
+  const right = ch.options.findIndex((o) => o.ok);
+  box.querySelectorAll(".opt").forEach((b, k) => {
+    b.classList.toggle("right", k === right);
+    b.classList.toggle("wrong", k === j && !picked.ok);
+    b.setAttribute("aria-pressed", String(k === j));
+  });
+  const old = box.querySelector(".reveal");
+  if (old) old.remove();
+  const div = document.createElement("div");
+  div.className = "reveal" + (picked.ok ? "" : " bad");
+  div.setAttribute("role", "status");
+  if (picked.ok) {
+    div.innerHTML = "<p><strong>Correct.</strong> " + rich(ch.explain) + "</p>" +
+      (ch.error ? '<p class="errline">' + esc(ch.error) + "</p>" : "");
+  } else {
+    div.innerHTML = "<p><strong>Not quite.</strong> " + rich(picked.why) + " The right answer is highlighted. Pick it to read why, or try again.</p>";
+  }
+  box.appendChild(div);
+}
+
+$("#lessons").addEventListener("click", (e) => {
+  const copy = e.target.closest(".copy");
+  if (copy) { onCopy(copy); return; }
+  const opt = e.target.closest(".opt");
+  if (opt) onOption(opt);
+});
+$("#lessons").addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-done]");
+  if (!cb) return;
+  if (cb.checked) done.add(cb.dataset.done); else done.delete(cb.dataset.done);
+  saveDone(done);
+  paint();
+});
+}
+</script>
+</body>
+</html>

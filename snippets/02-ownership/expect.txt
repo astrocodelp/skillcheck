@@ -1,0 +1,2 @@
+stdout: 6 walrus
+fail: E0382

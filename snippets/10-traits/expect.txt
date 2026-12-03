@@ -1,0 +1,2 @@
+stdout: square 4.00\nshape 3.14
+fail: E0277

@@ -1,0 +1,2 @@
+stdout: page: 2\ntotal 2
+fail: E0382

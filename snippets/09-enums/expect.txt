@@ -1,0 +1,2 @@
+stdout: click at 3,4\nkey q\nresize 80x24
+fail: E0004

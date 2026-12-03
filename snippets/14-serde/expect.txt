@@ -1,0 +1,1 @@
+stdout: created a1 (3 bytes)\nexisting b2

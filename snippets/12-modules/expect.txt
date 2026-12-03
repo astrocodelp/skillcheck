@@ -1,0 +1,2 @@
+stdout: 500
+fail: dead_code
