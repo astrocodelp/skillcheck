@@ -6,7 +6,7 @@ mod links;
 mod name;
 
 pub use description::DescriptionRule;
-pub use length::LengthRule;
+pub use length::{LengthRule, MAX_BODY_LINES};
 pub use links::LinksRule;
 pub use name::NameRule;
 
